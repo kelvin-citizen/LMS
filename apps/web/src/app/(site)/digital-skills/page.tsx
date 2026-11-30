@@ -38,6 +38,8 @@ export default function DigitalSkillsPage() {
       <PageHero
         eyebrow="Digital Skills and Cybersecurity"
         title="Practical skills for learning, work and the digital world"
+        image="/media/ict-lab.jpg"
+        imagePosition="center 35%"
         description="Child Time offers fee-based supplementary Computer, IT and Cybersecurity learning for JHS students and working adults. Develop practical digital skills, strengthen your understanding of technology and explore a pathway towards cybersecurity-focused learning."
       />
 

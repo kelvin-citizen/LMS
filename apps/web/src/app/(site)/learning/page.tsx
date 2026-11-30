@@ -20,6 +20,8 @@ export default function LearningPage() {
       <PageHero
         eyebrow="Learning"
         title="Learning from Nursery to JHS"
+        image="/media/early-years-class.jpg"
+        imagePosition="center 40%"
         description={`Explore the stages available at ${SCHOOL_FULL_NAME}. Each level page explains the classes served, the learning approach, examples of activities and preparation for the next stage. Our admissions team can discuss the appropriate entry point for your child.`}
       />
 

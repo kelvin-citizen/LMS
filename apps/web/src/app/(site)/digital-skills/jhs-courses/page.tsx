@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import ButtonLink from "@/components/ui/ButtonLink";
 import CourseList from "@/components/ui/CourseList";
 import PageHero from "@/components/ui/PageHero";
-import { PlaceholderBlock } from "@/components/ui/Placeholder";
 import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -39,9 +38,6 @@ export default function JhsCoursesPage() {
                 guardian involvement is required for JHS course enquiries and enrolment.
               </p>
             </div>
-            <PlaceholderBlock className="mt-6">
-              Consent, supervision and collection arrangements, confirmed before enrolment.
-            </PlaceholderBlock>
           </Reveal>
           <CourseList courses={jhsCourses} />
         </div>

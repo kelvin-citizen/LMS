@@ -8,6 +8,15 @@ import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { ENQUIRE_HREF, learningLevels, SCHOOL_FULL_NAME, VISIT_HREF } from "@/utils/home-content";
+import { photos } from "@/utils/photos";
+
+// Banner photo for each level page.
+const heroPhotos: Record<string, { src: string; position: string }> = {
+  nursery: { src: photos.earlyYears.src, position: "center 40%" },
+  kindergarten: { src: photos.culturalDance.src, position: "center 30%" },
+  primary: { src: photos.scienceBook.src, position: "center 25%" },
+  jhs: { src: photos.corridorReading.src, position: "center 25%" },
+};
 
 export const dynamicParams = false;
 
@@ -35,7 +44,13 @@ export default async function LevelPage(props: PageProps<"/learning/[level]">) {
 
   return (
     <>
-      <PageHero eyebrow={`Learning · ${level.title}`} title={level.heading} description={level.intro} />
+      <PageHero
+        eyebrow={`Learning · ${level.title}`}
+        title={level.heading}
+        description={level.intro}
+        image={heroPhotos[level.slug]?.src}
+        imagePosition={heroPhotos[level.slug]?.position}
+      />
 
       <Section>
         <LabelledList items={level.items} />

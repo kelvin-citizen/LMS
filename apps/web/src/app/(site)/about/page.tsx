@@ -3,7 +3,6 @@ import Image from "next/image";
 import CtaBanner from "@/components/ui/CtaBanner";
 import Icon from "@/components/ui/Icon";
 import PageHero from "@/components/ui/PageHero";
-import { Placeholder, PlaceholderBlock } from "@/components/ui/Placeholder";
 import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -48,8 +47,8 @@ export default function AboutPage() {
               <div className="absolute -bottom-5 -right-5 h-full w-full rounded-[2rem] bg-gold-400" />
               <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-30px_rgba(7,29,72,0.5)]">
                 <Image
-                  src="/school-view.jpg"
-                  alt={`The ${SCHOOL_FULL_NAME} building`}
+                  src="/media/campus-building.jpg"
+                  alt={`The blue and cream classroom block and courtyard at ${SCHOOL_FULL_NAME}`}
                   fill
                   sizes="(min-width: 1024px) 50vw, 100vw"
                   className="object-cover"
@@ -78,38 +77,31 @@ export default function AboutPage() {
                 </div>
               ))}
             </dl>
-            <PlaceholderBlock className="mt-6">
-              The school&apos;s history in its own words: founder or founders, the reason for establishing the
-              school and important milestones.
-            </PlaceholderBlock>
           </Reveal>
         </div>
       </Section>
 
-      {/* Welcome from the Founder and School Director */}
+      {/* Staff */}
       <Section tone="tint">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
+        <div className="grid items-end gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
           <Reveal>
-            <div className="flex aspect-[4/5] max-w-sm flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-gold-400 bg-white p-8 text-center">
-              <Icon name="user" className="h-14 w-14 text-royal-300" />
-              <p className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-royal-600">
-                To be supplied by the school
-              </p>
-              <p className="mt-2 text-royal-900">Approved photograph and descriptive alternative text</p>
-            </div>
+            <SectionHeading
+              align="left"
+              eyebrow="Our people"
+              title="The team behind every class"
+              description={`${staffCounts.teaching} teaching staff and ${staffCounts.nonTeaching} support staff look after our learners each day, from Crèche to JHS.`}
+            />
           </Reveal>
           <Reveal delay={120}>
-            <SectionHeading align="left" eyebrow="Welcome" title="Welcome from the Founder and School Director" />
-            <PlaceholderBlock className="mt-6">
-              An approved welcome of approximately 100–150 words in the Headteacher&apos;s own voice, describing the
-              school&apos;s educational priorities, approach to pupil development and relationship with parents,
-              closing with the approved name and title.
-            </PlaceholderBlock>
-            <p className="mt-6 font-semibold text-royal-900">
-              <Placeholder>Headteacher name</Placeholder>{" "}
-              ·{" "}
-              <Placeholder>Official title</Placeholder>
-            </p>
+            <div className="relative aspect-[3/2] overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-30px_rgba(7,29,72,0.5)]">
+              <Image
+                src="/media/staff-group.jpg"
+                alt={`${SCHOOL_FULL_NAME} staff standing together on the school steps in matching blue print outfits`}
+                fill
+                sizes="(min-width: 1024px) 66vw, 100vw"
+                className="object-cover object-[center_45%]"
+              />
+            </div>
           </Reveal>
         </div>
       </Section>

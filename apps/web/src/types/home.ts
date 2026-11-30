@@ -119,6 +119,10 @@ export interface PageHeroProps {
   eyebrow: string;
   title: string;
   description: string;
+  /** Background photo under the royal wash. Defaults to the campus view. */
+  image?: string;
+  /** CSS object-position for the photo, e.g. "center 30%". */
+  imagePosition?: string;
 }
 
 export interface CtaBannerProps {
