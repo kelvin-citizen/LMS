@@ -3,7 +3,7 @@ import EnquiryForm from "@/components/forms/EnquiryForm";
 import FaqList from "@/components/ui/FaqList";
 import Icon from "@/components/ui/Icon";
 import PageHero from "@/components/ui/PageHero";
-import { PlaceholderBlock, RichText } from "@/components/ui/Placeholder";
+import { RichText } from "@/components/ui/Placeholder";
 import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -33,6 +33,8 @@ export default function AdmissionsPage() {
       <PageHero
         eyebrow="Admissions"
         title="Join Child Time"
+        image="/media/campus-building.jpg"
+        imagePosition="center 60%"
         description="We welcome families interested in Crèche, Nursery, Kindergarten, Primary and JHS. Contact us to discuss your child's intended entry stage and the school's admission arrangements."
       />
 
@@ -109,10 +111,6 @@ export default function AdmissionsPage() {
                 </span>
                 <Icon name="arrow-right" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </a>
-              <PlaceholderBlock className="mt-4">
-                The list of other required documents, number of photographs if required, and any transfer
-                documentation.
-              </PlaceholderBlock>
               <p className="mt-4 leading-relaxed text-slate-600">
                 The school will explain how and when to provide these documents. Do not upload identity documents,
                 medical details or school records through this enquiry form.

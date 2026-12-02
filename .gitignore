@@ -11,3 +11,6 @@ coverage
 *.log
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# Camera RAW originals (large; web versions live in public/media)
+apps/web/media-originals/

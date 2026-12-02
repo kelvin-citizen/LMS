@@ -378,7 +378,6 @@ export const admissionsFaqs: FaqItem[] = [
   {
     question: "When can my child join?",
     answer: "Admissions for the 2026/2027 academic year are open for all levels.",
-    placeholder: "Whether mid-year admission is available.",
   },
   {
     question: "What is the minimum age for each level?",
