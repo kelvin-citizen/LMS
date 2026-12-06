@@ -33,7 +33,26 @@ export type IconName =
   | "message"
   | "graduation"
   | "briefcase"
-  | "external";
+  | "external"
+  | "grid"
+  | "search"
+  | "bell"
+  | "plus"
+  | "filter"
+  | "download"
+  | "wallet"
+  | "chart"
+  | "settings"
+  | "megaphone"
+  | "clipboard"
+  | "logout"
+  | "edit"
+  | "trash"
+  | "chevron-right"
+  | "more"
+  | "inbox"
+  | "x"
+  | "newspaper";
 
 export interface NavLink {
   label: string;
