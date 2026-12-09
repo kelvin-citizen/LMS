@@ -7,7 +7,8 @@ import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
 import type { IconName } from "@/types/home";
-import { contact, contactPlaceholders, SCHOOL_FULL_NAME, telHref } from "@/utils/home-content";
+import { contact as builtInContact, contactPlaceholders, SCHOOL_FULL_NAME, telHref } from "@/utils/home-content";
+import { getContact } from "@/utils/site-content";
 
 export const metadata: Metadata = {
   title: "Contact and Visit",
@@ -15,9 +16,11 @@ export const metadata: Metadata = {
 };
 
 // TODO: replace with the verified map pin once the school confirms its location.
-const MAP_QUERY = encodeURIComponent(`${SCHOOL_FULL_NAME}, ${contact.locality}`);
+const MAP_QUERY = encodeURIComponent(`${SCHOOL_FULL_NAME}, ${builtInContact.locality}`);
 
-export default function ContactPage() {
+// The office phone, email and address come from Admin › Settings (see utils/site-content.ts).
+export default async function ContactPage() {
+  const contact = await getContact();
   const details: { icon: IconName; label: string; value?: string; missing: string }[] = [
     { icon: "map-pin", label: "Physical address", value: contact.address, missing: contactPlaceholders.address },
     { icon: "map-pin", label: "GhanaPost GPS address", value: contact.gps, missing: "verified code, if available" },

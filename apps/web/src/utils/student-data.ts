@@ -1,4 +1,4 @@
-import type { AdminNavGroup, Assessment, Submission, TimetableSlot } from "@/types/admin";
+import type { AdminNavGroup, Assessment, PortalNotification, Submission, TimetableSlot } from "@/types/admin";
 import { findClass, findStaff, students, subjects } from "@/utils/admin-data";
 import { sampleAssessments, sampleSubmissions } from "@/utils/learning-data";
 import { DAYS, timetable as teacherTimetable } from "@/utils/staff-data";
@@ -89,3 +89,9 @@ export function myWork(base: number): { assessment: Assessment; submission: Subm
     },
   }));
 }
+
+export const studentNotifications: PortalNotification[] = [
+  { id: "stn1", title: "New test open", detail: "Mathematics: ratio and proportion quiz", href: "/student/assessments", at: "2026-12-06T08:00:00", unread: true },
+  { id: "stn2", title: "Marks returned", detail: "Mathematics: integers test", href: "/student/results", at: "2026-12-02T14:00:00", unread: true },
+  { id: "stn3", title: "This week's notes are up", detail: "Week 14 notes from your teachers", href: "/student/notes", at: "2026-11-30T07:30:00" },
+];

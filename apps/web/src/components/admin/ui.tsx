@@ -254,7 +254,8 @@ export function Select({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className={`${inputCls} w-auto cursor-pointer pr-8`}
+      // inputCls is full width; dropdowns should only be as wide as their longest option.
+      className={`${inputCls.replace("w-full ", "")} w-auto cursor-pointer pr-8`}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

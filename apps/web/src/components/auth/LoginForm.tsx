@@ -1,22 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import Icon from "@/components/ui/Icon";
-import { contact } from "@/utils/home-content";
+import { ApiError, authService } from "@/services";
 
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // TODO: send credentials to the API once authentication exists in apps/api.
-    setNotice(
-      contact.phone
-        ? `The staff portal isn't live yet. For help, call the school office on ${contact.phone}.`
-        : "The staff portal isn't live yet. For help, please contact the school office.",
-    );
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setNotice(null);
+    try {
+      const session = await authService.login({
+        identifier: String(form.get("identifier") ?? "").trim(),
+        password: String(form.get("password") ?? ""),
+      });
+      // Go back to the page that asked for sign-in when it belongs to this person's portal.
+      const next = searchParams.get("next");
+      const target = next && next.startsWith(session.portal) && !next.startsWith("//") ? next : session.portal;
+      router.replace(target);
+      router.refresh();
+    } catch (error) {
+      setNotice(error instanceof ApiError ? error.message : "Could not sign you in. Please try again.");
+      setPending(false);
+    }
   }
 
   const inputCls =
@@ -47,7 +62,7 @@ export default function LoginForm() {
           <label htmlFor="password" className="block text-sm font-semibold text-royal-900">
             Password
           </label>
-          <Link href="/contact" className="text-sm font-semibold text-royal-600 hover:text-royal-800">
+          <Link href="/auth/forgot-password" className="text-sm font-semibold text-royal-600 hover:text-royal-800">
             Forgot password?
           </Link>
         </div>
@@ -86,9 +101,10 @@ export default function LoginForm() {
 
       <button
         type="submit"
-        className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-gold-400 px-6 py-4 font-bold text-royal-900 shadow-lg shadow-gold-400/30 transition hover:-translate-y-0.5 hover:bg-gold-300"
+        disabled={pending}
+        className="disabled:cursor-wait disabled:opacity-70 group flex w-full items-center justify-center gap-2 rounded-2xl bg-gold-400 px-6 py-4 font-bold text-royal-900 shadow-lg shadow-gold-400/30 transition hover:-translate-y-0.5 hover:bg-gold-300"
       >
-        Sign in
+        {pending ? "Signing in…" : "Sign in"}
         <Icon name="arrow-right" className="h-5 w-5 transition-transform group-hover:translate-x-1" />
       </button>
     </form>

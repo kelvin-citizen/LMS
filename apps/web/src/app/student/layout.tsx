@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PortalShell from "@/components/admin/PortalShell";
-import { currentStudent, studentClass, studentNav } from "@/utils/student-data";
+import { currentStudent, studentClass, studentNav, studentNotifications } from "@/utils/student-data";
 
 export const metadata: Metadata = {
   title: { default: "Student", template: "%s · Student | Child Time Preparatory" },
@@ -16,7 +16,7 @@ export default function StudentLayout({ children }: LayoutProps<"/student">) {
       homeHref="/student"
       nav={studentNav}
       user={{ name: `${currentStudent.firstName} ${currentStudent.lastName}`, role: studentClass.name }}
-      searchPlaceholder="Search notes and assignments…"
+      notifications={studentNotifications}
     >
       {children}
     </PortalShell>

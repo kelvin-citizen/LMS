@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import NewsEditorView from "@/components/admin/views/NewsEditorView";
+import { RequirePermission } from "@/components/admin/data/RequirePermission";
+import NewsEditorScreen from "@/components/admin/screens/NewsEditorScreen";
 
 export const metadata: Metadata = { title: "New post" };
 
 export default function NewPostPage() {
-  return <NewsEditorView />;
+  return (
+    <RequirePermission permission="news">
+      <NewsEditorScreen />
+    </RequirePermission>
+  );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PortalShell from "@/components/admin/PortalShell";
-import { currentTeacher, staffNav } from "@/utils/staff-data";
+import { currentTeacher, staffNav, staffNotifications } from "@/utils/staff-data";
 
 export const metadata: Metadata = {
   title: { default: "Staff", template: "%s · Staff | Child Time Preparatory" },
@@ -16,7 +16,7 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
       homeHref="/staff"
       nav={staffNav}
       user={{ name: currentTeacher.name, role: currentTeacher.subjects.join(", ") || currentTeacher.role }}
-      searchPlaceholder="Search my learners…"
+      notifications={staffNotifications}
     >
       {children}
     </PortalShell>

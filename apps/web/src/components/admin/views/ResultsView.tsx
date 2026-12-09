@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Toast from "@/components/admin/Toast";
-import { Badge, Button, Card, PageHeader, Select, StatCard, Table } from "@/components/admin/ui";
+import Link from "next/link";
+import { Badge, Button, Card, PageHeader, SearchInput, Select, StatCard, Table } from "@/components/admin/ui";
 import { classes, CURRENT_TERM, findStudent, gradeFor, sampleResults, studentName, subjects } from "@/utils/admin-data";
 
 type Scores = Record<string, { classScore: string; examScore: string }>;
@@ -29,6 +30,8 @@ export default function ResultsView({
   classIds?: string[];
   subjectIds?: string[];
 }) {
+  // Teachers get a limited view; only the admin portal links through to report cards.
+  const admin = !classIds;
   const classOptions = classIds ? classes.filter((c) => classIds.includes(c.id)) : classes;
   const subjectOptions = subjectIds ? subjects.filter((s) => subjectIds.includes(s.id)) : subjects;
   const [classId, setClassId] = useState(initialClass);
@@ -36,6 +39,7 @@ export default function ResultsView({
   // Edits keyed by class+subject so switching back keeps what was typed.
   const [edits, setEdits] = useState<Record<string, Scores>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const key = `${classId}:${subjectId}`;
   const base: Scores = Object.fromEntries(
@@ -89,13 +93,29 @@ export default function ResultsView({
       </div>
 
       <Card padded={false}>
+        <div className="flex flex-col gap-3 border-b border-royal-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-500">Type a score and press Tab to move to the next box.</p>
+          <SearchInput value={query} onChange={setQuery} placeholder="Find a learner" />
+        </div>
         <Table head={["Student", "Class score /30", "Exam /70", "Total", "Grade", "Position"]}>
-          {rows.map((r) => {
+          {rows.filter((r) => {
+            const q = query.trim().toLowerCase();
+            const s = findStudent(r.id)!;
+            return !q || `${studentName(s)} ${s.id}`.toLowerCase().includes(q);
+          }).map((r) => {
             const s = findStudent(r.id)!;
             const pos = position(r.id);
             return (
               <tr key={r.id}>
-                <td className="px-5 py-2.5 font-semibold text-royal-950">{studentName(s)}</td>
+                <td className="px-5 py-2.5 font-semibold text-royal-950">
+                  {admin ? (
+                    <Link href={`/admin/students/${s.id}/report`} className="hover:text-royal-700 hover:underline">
+                      {studentName(s)}
+                    </Link>
+                  ) : (
+                    studentName(s)
+                  )}
+                </td>
                 <td className="px-5 py-2.5">
                   <input
                     type="number"

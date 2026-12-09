@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
-import ResultsView from "@/components/admin/views/ResultsView";
-import { classes } from "@/utils/admin-data";
+import { RequirePermission } from "@/components/admin/data/RequirePermission";
+import ResultsScreen from "@/components/admin/screens/ResultsScreen";
 
 export const metadata: Metadata = { title: "Results" };
 
+// Class and subject live in the URL (?class, subject); the data loads in the browser through the query cache.
 export default async function ResultsPage(props: PageProps<"/admin/results">) {
-  const { class: classId } = await props.searchParams;
-  const valid = typeof classId === "string" && classes.some((c) => c.id === classId);
-  return <ResultsView initialClass={valid ? classId : "jhs3"} />;
+  const { class: classParam, subject: subjectParam } = await props.searchParams;
+  return (
+    <RequirePermission permission="results">
+      <ResultsScreen
+        classParam={typeof classParam === "string" ? classParam : undefined}
+        subjectParam={typeof subjectParam === "string" ? subjectParam : undefined}
+      />
+    </RequirePermission>
+  );
 }

@@ -163,6 +163,8 @@ export type LessonNoteStatus = "Draft" | "Submitted" | "Approved" | "Returned";
 
 export interface LessonNote {
   id: string;
+  /** Who wrote it. The staff portal's own plans leave this out (the signed-in teacher). */
+  teacherId?: string;
   week: number;
   classId: string;
   subjectId: string;
@@ -240,4 +242,31 @@ export interface WeeklyNote {
   attachments: { name: string; size: string }[];
   published: boolean;
   updatedAt: string;
+}
+
+// Admin: messages to families and staff (SMS / email), and portal notifications
+export type MessageChannel = "SMS" | "Email";
+
+export interface SentMessage {
+  id: string;
+  channel: MessageChannel;
+  /** Human description of who received it, e.g. "Parents · JHS 3". */
+  audience: string;
+  recipients: number;
+  subject?: string;
+  body: string;
+  sentAt: string;
+  sentBy: string;
+  /** Delivered count; SMS only. */
+  delivered?: number;
+}
+
+export interface PortalNotification {
+  id: string;
+  title: string;
+  detail: string;
+  href: string;
+  /** ISO time. */
+  at: string;
+  unread?: boolean;
 }

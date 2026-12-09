@@ -2,38 +2,93 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import Drawer from "@/components/admin/Drawer";
+import FormError from "@/components/admin/FormError";
 import Toast from "@/components/admin/Toast";
 import { Badge, Button, ButtonLinkSmall, Card, EmptyState, Field, inputCls, PageHeader, SearchInput, type BadgeTone } from "@/components/admin/ui";
+import { useApiAction } from "@/components/admin/useApiAction";
 import Icon from "@/components/ui/Icon";
-import type { NewsStatus, TermEvent } from "@/types/admin";
-import { formatDate } from "@/utils/admin-data";
-import { newsPosts, termEvents as initialEvents } from "@/utils/news-data";
+import { newsService } from "@/services";
+import type { CalendarEvent, CalendarKind, NewsRow, NewsStatus } from "@/types/api";
+import { calendarKindLabel, formatDay, formatDateTime, newsCategoryLabel, newsStatusLabel } from "@/utils/labels";
 
-const statusTone: Record<NewsStatus, BadgeTone> = { Published: "green", Scheduled: "royal", Draft: "gold" };
+const statusTone: Record<NewsStatus, BadgeTone> = { published: "green", scheduled: "royal", draft: "gold" };
+const KINDS: CalendarKind[] = ["event", "academic", "holiday", "meeting"];
 
-function when(p: (typeof newsPosts)[number]) {
-  if (p.status === "Published" && p.publishAt) return `Published ${formatDate(p.publishAt)}`;
-  if (p.status === "Scheduled" && p.publishAt)
-    return `Goes live ${new Date(p.publishAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
-  return `Edited ${formatDate(p.updatedAt)}`;
+function when(p: NewsRow) {
+  if (p.status === "published" && p.publishAt) return `Published ${formatDay(p.publishAt)}`;
+  if (p.status === "scheduled" && p.publishAt) return `Goes live ${formatDateTime(p.publishAt)}`;
+  return `Edited ${formatDay(p.updatedAt)}`;
 }
 
-export default function NewsListView() {
-  const [tab, setTab] = useState<"posts" | "events">("posts");
-  const [status, setStatus] = useState<"All" | NewsStatus>("All");
-  const [query, setQuery] = useState("");
-  const [events, setEvents] = useState<TermEvent[]>(initialEvents);
-  const [editingEvent, setEditingEvent] = useState<TermEvent | "new" | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+function eventDates(e: CalendarEvent) {
+  if (!e.endDate || e.endDate === e.date) return formatDay(e.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return `${formatDay(e.date, { day: "numeric", month: "short" })} – ${formatDay(e.endDate)}`;
+}
 
-  const q = query.trim().toLowerCase();
-  const posts = newsPosts.filter(
-    (p) => (status === "All" || p.status === status) && (!q || `${p.title} ${p.excerpt}`.toLowerCase().includes(q)),
-  );
-  const featured = newsPosts.filter((p) => p.featured && p.status === "Published");
+export default function NewsListView({
+  tab,
+  status,
+  q,
+  posts,
+  allPosts,
+  events,
+}: {
+  tab: "posts" | "events";
+  status: NewsStatus | "all";
+  q: string;
+  posts: NewsRow[];
+  allPosts: NewsRow[];
+  events: CalendarEvent[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(q);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | "new" | null>(null);
+  const { run, pending, error, fieldErrors, toast, setToast, clearError } = useApiAction();
+
+  /** Update the URL; the server loads the matching posts. */
+  function setParams(changes: Record<string, string | null>) {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  // Search as the person types, after a short pause.
+  useEffect(() => {
+    if (query.trim() === q) return;
+    const t = setTimeout(() => setParams({ q: query.trim() || null }), 350);
+    return () => clearTimeout(t);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const featured = allPosts.filter((p) => p.featured && p.status === "published");
   const ev = editingEvent && editingEvent !== "new" ? editingEvent : null;
+
+  function openEvent(next: CalendarEvent | "new" | null) {
+    clearError();
+    setEditingEvent(next);
+  }
+
+  async function saveEvent(form: HTMLFormElement) {
+    const d = new FormData(form);
+    const input = {
+      title: String(d.get("title") ?? "").trim(),
+      date: String(d.get("date")),
+      endDate: String(d.get("endDate") ?? "") || null,
+      kind: d.get("kind") as CalendarKind,
+      description: String(d.get("description") ?? "").trim() || null,
+      isPublic: d.get("isPublic") === "on",
+    };
+    const saved = await run(() => (ev ? newsService.updateEvent(ev.id, input) : newsService.createEvent(input)), { success: "Event saved" });
+    if (saved) setEditingEvent(null);
+  }
 
   return (
     <>
@@ -50,7 +105,7 @@ export default function NewsListView() {
                 New post
               </ButtonLinkSmall>
             ) : (
-              <Button icon="plus" onClick={() => setEditingEvent("new")}>
+              <Button icon="plus" onClick={() => openEvent("new")}>
                 Add event
               </Button>
             )}
@@ -61,14 +116,14 @@ export default function NewsListView() {
       <div className="mb-6 flex gap-1 border-b border-royal-100">
         {(
           [
-            ["posts", "News posts", newsPosts.length],
-            ["events", "Term events", events.length],
+            ["posts", "News posts", allPosts.length],
+            ["events", "Calendar events", events.length],
           ] as const
         ).map(([k, label, n]) => (
           <button
             key={k}
             type="button"
-            onClick={() => setTab(k)}
+            onClick={() => setParams({ tab: k === "posts" ? null : k })}
             aria-pressed={tab === k}
             className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
               tab === k ? "border-royal-700 text-royal-900" : "border-transparent text-slate-500 hover:text-royal-900"
@@ -79,6 +134,8 @@ export default function NewsListView() {
           </button>
         ))}
       </div>
+
+      {!editingEvent && <div className="mb-4"><FormError message={error} /></div>}
 
       {tab === "posts" ? (
         <>
@@ -93,17 +150,17 @@ export default function NewsListView() {
 
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex gap-1 rounded-xl bg-white p-1 ring-1 ring-royal-100/80">
-              {(["All", "Published", "Scheduled", "Draft"] as const).map((s) => (
+              {(["all", "published", "scheduled", "draft"] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setStatus(s)}
+                  onClick={() => setParams({ status: s === "all" ? null : s })}
                   aria-pressed={status === s}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     status === s ? "bg-royal-700 text-white" : "text-slate-600 hover:bg-royal-50"
                   }`}
                 >
-                  {s === "Draft" ? "Drafts" : s}
+                  {s === "all" ? "All" : s === "draft" ? "Drafts" : newsStatusLabel[s]}
                 </button>
               ))}
             </div>
@@ -125,24 +182,24 @@ export default function NewsListView() {
                   className="group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-royal-100/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-royal-900/5"
                 >
                   <div className="relative aspect-[16/9] bg-royal-50">
-                    {p.cover ? (
-                      <Image src={p.cover} alt="" fill sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw" className="object-cover" />
+                    {p.coverPath?.startsWith("/") ? (
+                      <Image src={p.coverPath} alt="" fill sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw" className="object-cover" />
                     ) : (
                       <span className="flex h-full items-center justify-center text-royal-300">
                         <Icon name="image" className="h-10 w-10" />
                       </span>
                     )}
                     <div className="absolute left-3 top-3 flex gap-1.5">
-                      <Badge tone={statusTone[p.status]}>{p.status}</Badge>
+                      <Badge tone={statusTone[p.status]}>{newsStatusLabel[p.status]}</Badge>
                       {p.featured && <Badge tone="gold">Home page</Badge>}
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-royal-600">{p.category}</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-royal-600">{newsCategoryLabel[p.category]}</p>
                     <h2 className="mt-1.5 font-display text-lg font-semibold leading-snug text-royal-950 group-hover:text-royal-700">{p.title}</h2>
                     <p className="mt-2 line-clamp-2 text-sm text-slate-600">{p.excerpt}</p>
                     <p className="mt-auto pt-4 text-xs text-slate-500">
-                      {p.author} · {when(p)}
+                      {p.author ?? "School office"} · {when(p)}
                     </p>
                   </div>
                 </Link>
@@ -150,10 +207,14 @@ export default function NewsListView() {
             </div>
           )}
         </>
+      ) : events.length === 0 ? (
+        <Card>
+          <EmptyState icon="calendar" title="No events yet">Add term dates, holidays and school events.</EmptyState>
+        </Card>
       ) : (
         <Card padded={false}>
           <p className="border-b border-royal-50 px-5 py-3 text-sm text-slate-500">
-            These appear under “Term events” on the public News page, in this order.
+            The school calendar, by date. Events marked “On website” appear under “Term events” on the public News page.
           </p>
           <ul className="divide-y divide-royal-50">
             {events.map((e) => (
@@ -162,13 +223,17 @@ export default function NewsListView() {
                   <Icon name="calendar" className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-royal-600">{e.date}</p>
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-royal-600">
+                    {eventDates(e)}
+                    <Badge tone="slate">{calendarKindLabel[e.kind]}</Badge>
+                    {e.isPublic && <Badge tone="green">On website</Badge>}
+                  </p>
                   <p className="font-semibold text-royal-950">{e.title}</p>
-                  <p className="truncate text-sm text-slate-500">{e.description}</p>
+                  {e.description && <p className="truncate text-sm text-slate-500">{e.description}</p>}
                 </div>
                 <button
                   type="button"
-                  onClick={() => setEditingEvent(e)}
+                  onClick={() => openEvent(e)}
                   aria-label={`Edit ${e.title}`}
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-royal-50 hover:text-royal-800"
                 >
@@ -176,12 +241,12 @@ export default function NewsListView() {
                 </button>
                 <button
                   type="button"
+                  disabled={pending}
                   onClick={() => {
-                    setEvents((prev) => prev.filter((x) => x.id !== e.id));
-                    setToast("Event removed (preview only)");
+                    if (window.confirm(`Remove "${e.title}" from the calendar?`)) run(() => newsService.removeEvent(e.id), { success: "Event removed" });
                   }}
                   aria-label={`Remove ${e.title}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
                 >
                   <Icon name="trash" className="h-4 w-4" />
                 </button>
@@ -195,14 +260,14 @@ export default function NewsListView() {
         open={editingEvent !== null}
         onClose={() => setEditingEvent(null)}
         title={ev ? "Edit event" : "Add event"}
-        description="Shown on the public News page."
+        description="Added to the school calendar."
         footer={
           <>
             <Button variant="ghost" onClick={() => setEditingEvent(null)}>
               Cancel
             </Button>
-            <Button type="submit" form="term-event">
-              Save event
+            <Button type="submit" form="term-event" disabled={pending}>
+              {pending ? "Saving…" : "Save event"}
             </Button>
           </>
         }
@@ -213,27 +278,37 @@ export default function NewsListView() {
             className="space-y-5"
             onSubmit={(e) => {
               e.preventDefault();
-              const d = new FormData(e.currentTarget);
-              const next: TermEvent = {
-                id: ev?.id ?? `ev${Date.now()}`,
-                date: String(d.get("date")),
-                title: String(d.get("title")),
-                description: String(d.get("description")),
-              };
-              setEvents((prev) => (ev ? prev.map((x) => (x.id === ev.id ? next : x)) : [...prev, next]));
-              setEditingEvent(null);
-              setToast("Event saved (preview only)");
+              saveEvent(e.currentTarget);
             }}
           >
-            <Field label="Title">
-              <input name="title" required defaultValue={ev?.title} className={inputCls} />
+            <Field label="Title" hint={fieldErrors.title}>
+              <input name="title" required maxLength={200} defaultValue={ev?.title} className={inputCls} />
             </Field>
-            <Field label="Date or date range" hint="As it should read on the website, e.g. “14 – 17 Dec”.">
-              <input name="date" required defaultValue={ev?.date} className={inputCls} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Date" hint={fieldErrors.date}>
+                <input type="date" name="date" required defaultValue={ev?.date} className={inputCls} />
+              </Field>
+              <Field label="End date (optional)" hint={fieldErrors.endDate ?? "For events over several days."}>
+                <input type="date" name="endDate" defaultValue={ev?.endDate ?? ""} className={inputCls} />
+              </Field>
+            </div>
+            <Field label="Kind">
+              <select name="kind" defaultValue={ev?.kind ?? "event"} className={inputCls}>
+                {KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {calendarKindLabel[k]}
+                  </option>
+                ))}
+              </select>
             </Field>
             <Field label="Short description">
-              <textarea name="description" rows={3} defaultValue={ev?.description} className={inputCls} />
+              <textarea name="description" rows={3} maxLength={1000} defaultValue={ev?.description ?? ""} className={inputCls} />
             </Field>
+            <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-700">
+              <input type="checkbox" name="isPublic" defaultChecked={ev?.isPublic ?? true} className="h-4 w-4 accent-royal-700" />
+              Show on the public website
+            </label>
+            <FormError message={error} />
           </form>
         )}
       </Drawer>

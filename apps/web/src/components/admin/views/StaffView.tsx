@@ -1,28 +1,91 @@
 "use client";
 
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import Drawer from "@/components/admin/Drawer";
+import FormError from "@/components/admin/FormError";
 import Toast from "@/components/admin/Toast";
-import { Avatar, Badge, Button, Card, EmptyState, Field, inputCls, PageHeader, SearchInput } from "@/components/admin/ui";
+import { Avatar, Badge, Button, ButtonLinkSmall, Card, EmptyState, Field, inputCls, PageHeader, SearchInput } from "@/components/admin/ui";
+import { useApiAction } from "@/components/admin/useApiAction";
 import Icon from "@/components/ui/Icon";
-import type { StaffMember, StaffRole } from "@/types/admin";
-import { classes, findClass, formatDate, staff } from "@/utils/admin-data";
+import { ApiError, classesService, staffService } from "@/services";
+import type { ReferenceData, StaffRole, StaffRow } from "@/types/api";
+import { formatDay, roleLabel, staffName } from "@/utils/labels";
 
-const ROLES: ("All" | StaffRole)[] = ["All", "Teacher", "Head Teacher", "Administrator", "Accountant", "Support"];
+const ROLES: StaffRole[] = ["teacher", "head_teacher", "admin", "accountant", "support"];
 
-export default function StaffView() {
-  const [query, setQuery] = useState("");
-  const [role, setRole] = useState<(typeof ROLES)[number]>("All");
-  const [selected, setSelected] = useState<StaffMember | null>(null);
+function FieldMessage({ text }: { text?: string }) {
+  return text ? <p className="mt-1 text-xs font-medium text-rose-600">{text}</p> : null;
+}
+
+export default function StaffView({
+  staff,
+  classes,
+  role,
+  q,
+}: {
+  staff: StaffRow[];
+  classes: ReferenceData["classes"];
+  /** Current filters, from the URL. */
+  role: StaffRole | "all";
+  q: string;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(q);
+  const [selected, setSelected] = useState<StaffRow | null>(null);
   const [adding, setAdding] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const { run, pending, error, fieldErrors, toast, setToast, clearError } = useApiAction();
 
-  const q = query.trim().toLowerCase();
-  const list = staff.filter(
-    (s) =>
-      (role === "All" || s.role === role) &&
-      (!q || `${s.name} ${s.email} ${s.subjects.join(" ")}`.toLowerCase().includes(q)),
-  );
+  function setParam(name: string, value: string | null) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(name, value);
+    else params.delete(name);
+    router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
+  }
+
+  // Search on the server once typing pauses.
+  useEffect(() => {
+    if (query.trim() === q) return;
+    const t = setTimeout(() => setParam("q", query.trim() || null), 300);
+    return () => clearTimeout(t);
+    // setParam reads the latest URL; re-running only when the text changes is intended.
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function addStaff(form: HTMLFormElement) {
+    const d = new FormData(form);
+    const classId = String(d.get("classId") ?? "");
+    const member = await run(
+      () =>
+        staffService.create({
+          title: String(d.get("title") ?? "").trim() || null,
+          fullName: String(d.get("fullName") ?? "").trim(),
+          email: String(d.get("email") ?? "").trim(),
+          phone: String(d.get("phone") ?? "").trim(),
+          role: String(d.get("role")) as StaffRole,
+          specialisms: String(d.get("specialisms") ?? "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        }),
+      { success: "Staff member added. They have been emailed a link to set their password." },
+    );
+    if (!member) return;
+    setAdding(false);
+    if (!classId) return;
+    // The class teacher is stored on the class. The person is already saved, so a failure here
+    // must not reopen the form (saving again would add them twice).
+    try {
+      await classesService.update(classId, { classTeacherId: member.id });
+      setToast("Staff member added and made class teacher. They have been emailed a set-up link.");
+      void queryClient.invalidateQueries({ queryKey: ["admin"] });
+    } catch (err) {
+      setToast(`Staff member added, but not made class teacher: ${err instanceof ApiError ? err.message : "please try again from the class page."}`);
+    }
+  }
 
   return (
     <>
@@ -30,7 +93,13 @@ export default function StaffView() {
         title="Staff"
         description="Teaching and non-teaching staff, their classes and contact details."
         actions={
-          <Button icon="plus" onClick={() => setAdding(true)}>
+          <Button
+            icon="plus"
+            onClick={() => {
+              clearError();
+              setAdding(true);
+            }}
+          >
             Add staff member
           </Button>
         }
@@ -38,32 +107,32 @@ export default function StaffView() {
 
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-white p-1 ring-1 ring-royal-100/80">
-          {ROLES.map((r) => (
+          {(["all", ...ROLES] as const).map((r) => (
             <button
               key={r}
               type="button"
-              onClick={() => setRole(r)}
+              onClick={() => setParam("role", r === "all" ? null : r)}
               aria-pressed={role === r}
               className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                 role === r ? "bg-royal-700 text-white" : "text-slate-600 hover:bg-royal-50 hover:text-royal-900"
               }`}
             >
-              {r}
+              {r === "all" ? "All" : roleLabel[r]}
             </button>
           ))}
         </div>
         <div className="lg:ml-auto">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search name or subject" />
+          <SearchInput value={query} onChange={setQuery} placeholder="Search name, email or phone" />
         </div>
       </div>
 
-      {list.length === 0 ? (
+      {staff.length === 0 ? (
         <Card>
           <EmptyState title="No staff match">Try another name or role.</EmptyState>
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((s) => (
+          {staff.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -71,23 +140,24 @@ export default function StaffView() {
               className="group rounded-2xl bg-white p-5 text-left ring-1 ring-royal-100/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-royal-900/5 hover:ring-royal-200"
             >
               <div className="flex items-start gap-3">
-                <Avatar name={s.name} />
+                <Avatar name={staffName(s)} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-royal-950 group-hover:text-royal-700">{s.name}</p>
-                  <p className="text-sm text-slate-500">{s.role}</p>
+                  <p className="truncate font-semibold text-royal-950 group-hover:text-royal-700">{staffName(s)}</p>
+                  <p className="text-sm text-slate-500">{roleLabel[s.role]}</p>
                 </div>
-                {!s.active && <Badge>On leave</Badge>}
+                {!s.active && <Badge>Access paused</Badge>}
+                {s.active && s.accountStatus === "invited" && <Badge tone="gold">Invited</Badge>}
               </div>
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {s.classIds.map((id) => (
-                  <Badge key={id} tone="royal">
-                    Class teacher · {findClass(id)?.name}
+                {s.classTeacherOf.map((name) => (
+                  <Badge key={name} tone="royal">
+                    Class teacher · {name}
                   </Badge>
                 ))}
-                {s.subjects.map((sub) => (
+                {s.specialisms.map((sub) => (
                   <Badge key={sub}>{sub}</Badge>
                 ))}
-                {s.classIds.length === 0 && s.subjects.length === 0 && <Badge>School office</Badge>}
+                {s.classTeacherOf.length === 0 && s.specialisms.length === 0 && <Badge>School office</Badge>}
               </div>
               <div className="mt-4 flex items-center gap-2 border-t border-royal-50 pt-3 text-xs text-slate-500">
                 <Icon name="mail" className="h-3.5 w-3.5" />
@@ -101,16 +171,16 @@ export default function StaffView() {
       <Drawer
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.name ?? ""}
-        description={selected?.role}
+        title={selected ? staffName(selected) : ""}
+        description={selected ? `${roleLabel[selected.role]} · ${selected.staffNo}` : undefined}
         footer={
           <>
-            <Button variant="danger" icon="trash" onClick={() => setToast("Deactivation will be available once records are connected")}>
-              Deactivate
-            </Button>
-            <Button icon="edit" onClick={() => setToast("Editing will be available once records are connected")}>
-              Edit
-            </Button>
+            <ButtonLinkSmall href={`/admin/staff/${selected?.id}`} variant="outline" icon="edit">
+              Edit or pause access
+            </ButtonLinkSmall>
+            <ButtonLinkSmall href={`/admin/staff/${selected?.id}`} icon="user">
+              Open full profile
+            </ButtonLinkSmall>
           </>
         }
       >
@@ -126,22 +196,29 @@ export default function StaffView() {
             </div>
             <div>
               <dt className="text-slate-500">Joined</dt>
-              <dd className="mt-0.5 font-semibold text-royal-950">{formatDate(selected.joinedOn)}</dd>
+              <dd className="mt-0.5 font-semibold text-royal-950">{formatDay(selected.joinedOn)}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Class teacher for</dt>
-              <dd className="mt-0.5 font-semibold text-royal-950">
-                {selected.classIds.map((id) => findClass(id)?.name).join(", ") || "None"}
-              </dd>
+              <dd className="mt-0.5 font-semibold text-royal-950">{selected.classTeacherOf.join(", ") || "None"}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Subjects</dt>
-              <dd className="mt-0.5 font-semibold text-royal-950">{selected.subjects.join(", ") || "None"}</dd>
+              <dd className="mt-0.5 font-semibold text-royal-950">
+                {selected.specialisms.join(", ") || "None"}
+                {selected.subjectClasses > 0 && (
+                  <span className="block text-xs font-normal text-slate-500">
+                    Teaches {selected.subjectClasses} class subject{selected.subjectClasses === 1 ? "" : "s"}
+                  </span>
+                )}
+              </dd>
             </div>
             <div>
               <dt className="text-slate-500">Portal access</dt>
               <dd className="mt-1">
-                <Badge tone={selected.active ? "green" : "slate"}>{selected.active ? "Can sign in" : "Access paused"}</Badge>
+                <Badge tone={!selected.active ? "slate" : selected.accountStatus === "invited" ? "gold" : "green"}>
+                  {!selected.active ? "Access paused" : selected.accountStatus === "invited" ? "Invite not yet accepted" : "Can sign in"}
+                </Badge>
               </dd>
             </div>
           </dl>
@@ -158,8 +235,8 @@ export default function StaffView() {
             <Button variant="ghost" onClick={() => setAdding(false)}>
               Cancel
             </Button>
-            <Button type="submit" form="add-staff">
-              Save and invite
+            <Button type="submit" form="add-staff" disabled={pending}>
+              {pending ? "Saving…" : "Save and invite"}
             </Button>
           </>
         }
@@ -169,30 +246,41 @@ export default function StaffView() {
           className="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
-            setAdding(false);
-            setToast("Staff member saved (preview only, nothing was stored)");
+            addStaff(e.currentTarget);
           }}
         >
-          <Field label="Full name">
-            <input required className={inputCls} placeholder="e.g. Mrs. Ama Mensah" />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-[7rem_1fr]">
+            <Field label="Title">
+              <input name="title" className={inputCls} placeholder="Mrs." />
+              <FieldMessage text={fieldErrors.title} />
+            </Field>
+            <Field label="Full name">
+              <input required name="fullName" className={inputCls} placeholder="e.g. Ama Mensah" />
+              <FieldMessage text={fieldErrors.fullName} />
+            </Field>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Email">
-              <input required type="email" className={inputCls} placeholder="name@childtimeprep.edu.gh" />
+              <input required name="email" type="email" className={inputCls} placeholder="name@childtimeprep.edu.gh" />
+              <FieldMessage text={fieldErrors.email} />
             </Field>
             <Field label="Phone">
-              <input required type="tel" className={inputCls} />
+              <input required name="phone" type="tel" className={inputCls} />
+              <FieldMessage text={fieldErrors.phone} />
             </Field>
           </div>
           <Field label="Role">
-            <select required className={inputCls} defaultValue="Teacher">
-              {ROLES.slice(1).map((r) => (
-                <option key={r}>{r}</option>
+            <select required name="role" className={inputCls} defaultValue="teacher">
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {roleLabel[r]}
+                </option>
               ))}
             </select>
+            <FieldMessage text={fieldErrors.role} />
           </Field>
           <Field label="Class teacher for" hint="Optional. Leave blank for subject teachers and office staff.">
-            <select className={inputCls} defaultValue="">
+            <select name="classId" className={inputCls} defaultValue="">
               <option value="">No class</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -202,8 +290,10 @@ export default function StaffView() {
             </select>
           </Field>
           <Field label="Subjects" hint="Separate with commas.">
-            <input className={inputCls} placeholder="e.g. Mathematics, Computing" />
+            <input name="specialisms" className={inputCls} placeholder="e.g. Mathematics, Computing" />
+            <FieldMessage text={fieldErrors.specialisms} />
           </Field>
+          <FormError message={error} />
         </form>
       </Drawer>
 

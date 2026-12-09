@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Toast from "@/components/admin/Toast";
-import { Avatar, Button, Card, inputCls, PageHeader, Select } from "@/components/admin/ui";
+import { Avatar, Button, Card, inputCls, PageHeader, SearchInput, Select } from "@/components/admin/ui";
 import type { AttendanceMark } from "@/types/admin";
 import { classes, findStaff, students, studentName } from "@/utils/admin-data";
 
@@ -30,6 +30,7 @@ export default function AttendanceView({
   const [date, setDate] = useState(today);
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const roll = students.filter((s) => s.classId === classId && s.status === "Active");
   const cls = classes.find((c) => c.id === classId)!;
@@ -100,9 +101,18 @@ export default function AttendanceView({
           </Card>
         </div>
 
-        <Card padded={false} className="lg:col-span-3" title={`${cls.name} · ${roll.length} learners`}>
+        <Card padded={false} className="lg:col-span-3">
+          <div className="flex flex-col gap-3 border-b border-royal-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="font-bold text-royal-950">
+              {cls.name} · {roll.length} learners
+            </h2>
+            <SearchInput value={query} onChange={setQuery} placeholder="Find a learner" />
+          </div>
           <ul className="divide-y divide-royal-50">
-            {roll.map((s, i) => {
+            {roll
+              .map((s, i) => ({ s, i }))
+              .filter(({ s }) => !query.trim() || `${studentName(s)} ${s.id}`.toLowerCase().includes(query.trim().toLowerCase()))
+              .map(({ s, i }) => {
               const current = markFor(s.id);
               return (
                 <li key={s.id} className="flex flex-col gap-3 px-5 py-3 sm:flex-row sm:items-center">

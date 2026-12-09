@@ -1,4 +1,6 @@
 import type {
+  PortalNotification,
+  SentMessage,
   AdminNavGroup,
   Announcement,
   CalendarEvent,
@@ -44,14 +46,17 @@ export const adminNav: AdminNavGroup[] = [
     title: "Academics",
     items: [
       { label: "Classes", href: "/admin/classes", icon: "users" },
+      { label: "Timetable", href: "/admin/timetable", icon: "calendar" },
       { label: "Attendance", href: "/admin/attendance", icon: "clipboard" },
       { label: "Results", href: "/admin/results", icon: "chart" },
+      { label: "Lesson plans", href: "/admin/lesson-plans", icon: "book", badge: 4 },
     ],
   },
   {
     title: "Office",
     items: [
       { label: "Fees", href: "/admin/fees", icon: "wallet" },
+      { label: "Messages", href: "/admin/messages", icon: "message" },
       { label: "Announcements", href: "/admin/announcements", icon: "megaphone" },
       { label: "Website news", href: "/admin/news", icon: "newspaper" },
       { label: "Settings", href: "/admin/settings", icon: "settings" },
@@ -241,3 +246,21 @@ export const cedis = (n: number) =>
 
 export const formatDate = (iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) =>
   new Date(iso).toLocaleDateString("en-GB", opts);
+
+/** SMS and email already sent from the portal (sample). */
+export const sentMessages: SentMessage[] = [
+  { id: "m1", channel: "SMS", audience: "Parents · whole school", recipients: 92, body: "Child Time Prep: End of First Term exams continue Mon 7 – Fri 11 Dec. Please ensure your ward arrives by 7:30am.", sentAt: "2026-12-05T08:15:00", sentBy: "Mr. Isaac Annan", delivered: 90 },
+  { id: "m2", channel: "SMS", audience: "Parents with a fee balance", recipients: 27, body: "Child Time Prep: a reminder that First Term fees are due before 17 Dec. Pay by MoMo or at the office. Thank you.", sentAt: "2026-12-02T10:00:00", sentBy: "Mrs. Rita Boadu", delivered: 26 },
+  { id: "m3", channel: "Email", audience: "Parents · JHS 3", recipients: 7, subject: "Mock BECE registration", body: "Dear parent, please confirm your ward's details for the mock BECE with the class teacher by 12 December.", sentAt: "2026-11-25T13:05:00", sentBy: "Mrs. Grace Antwi" },
+  { id: "m4", channel: "Email", audience: "All staff", recipients: 20, subject: "Report card deadline", body: "All class teachers to submit term results by Monday 14 December for report card printing.", sentAt: "2026-11-24T15:50:00", sentBy: "Mrs. Comfort Asante" },
+  { id: "m5", channel: "SMS", audience: "Guardian of Kofi Osei", recipients: 1, body: "Child Time Prep: Kofi was absent today. Please call the office if you have not already informed the class teacher.", sentAt: "2026-11-20T11:40:00", sentBy: "Mr. Isaac Annan", delivered: 1 },
+];
+
+/** Items in the admin's notification bell (sample). */
+export const adminNotifications: PortalNotification[] = [
+  { id: "n1", title: "New admission enquiry", detail: "Mrs. Abigail Nartey · KG, Second Term", href: "/admin/admissions", at: "2026-12-04T09:12:00", unread: true },
+  { id: "n2", title: "Lesson plan submitted", detail: "Mr. Kwabena Nkrumah · JHS 2 Mathematics, week 14", href: "/admin/lesson-plans", at: "2026-12-03T18:20:00", unread: true },
+  { id: "n3", title: "School visit request", detail: "Mr. Prince Ankrah · Tue 8 Dec, 10:00", href: "/admin/admissions", at: "2026-12-04T07:40:00", unread: true },
+  { id: "n4", title: "Payment received", detail: "Mobile money · RCT-26-4100", href: "/admin/fees?tab=payments", at: "2026-10-27T09:00:00" },
+  { id: "n5", title: "Results due", detail: "Class teachers submit by Mon 14 Dec", href: "/admin/results", at: "2026-11-24T15:45:00" },
+];

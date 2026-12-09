@@ -1,4 +1,4 @@
-import type { AdminNavGroup, LessonNote, TimetableSlot } from "@/types/admin";
+import type { AdminNavGroup, LessonNote, PortalNotification, TimetableSlot } from "@/types/admin";
 import { findStaff } from "@/utils/admin-data";
 
 // SAMPLE data for the staff portal UI. The signed-in teacher is fixed until authentication exists;
@@ -137,3 +137,9 @@ export const lessonNotes: LessonNote[] = [
 ];
 
 export const CURRENT_WEEK = 14;
+
+export const staffNotifications: PortalNotification[] = [
+  { id: "sn1", title: "Lesson plan returned", detail: "JHS 3 Mathematics, week 13: see the head teacher's comment", href: "/staff/lesson-plans", at: "2026-11-28T09:30:00", unread: true },
+  { id: "sn2", title: "Results due Monday 14 December", detail: "Enter term scores for your classes", href: "/staff/results", at: "2026-11-24T15:45:00", unread: true },
+  { id: "sn3", title: "New notice", detail: "Examinations continue 7 – 11 December", href: "/staff/notices", at: "2026-12-01T08:00:00" },
+];
