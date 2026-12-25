@@ -1,0 +1,20 @@
+/** Request and response types for the LMS API, one file per area. */
+export type * from "./common";
+export type * from "./auth";
+export type * from "./notifications";
+export type * from "./public";
+export type * from "./dashboard";
+export type * from "./reference";
+export type * from "./students";
+export type * from "./staff";
+export type * from "./classes";
+export type * from "./timetable";
+export type * from "./attendance";
+export type * from "./results";
+export type * from "./lesson-plans";
+export type * from "./fees";
+export type * from "./messages";
+export type * from "./announcements";
+export type * from "./admissions";
+export type * from "./news";
+export type * from "./settings";

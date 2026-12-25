@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Placeholder, Verified } from "@/components/ui/Placeholder";
 import {
-  contact,
   contactPlaceholders,
   footerLinks,
   FOUNDED,
@@ -13,8 +12,11 @@ import {
   SCHOOL_TAGLINE,
   telHref,
 } from "@/utils/home-content";
+import { getContact } from "@/utils/site-content";
 
-export default function Footer() {
+// The office phone, email and address come from Admin › Settings (see utils/site-content.ts).
+export default async function Footer() {
+  const contact = await getContact();
   return (
     <footer className="bg-royal-950 text-royal-200">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">

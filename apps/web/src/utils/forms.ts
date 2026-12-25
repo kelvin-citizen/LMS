@@ -1,3 +1,5 @@
+import { publicService } from "@/services";
+import type { EnquiryType } from "@/types/api";
 import type { EnquiryKind, FormConfig, FormField } from "@/types/home";
 
 // Form wording from the content document. Bracketed text is information the school must supply.
@@ -171,14 +173,27 @@ export const forms: Record<EnquiryKind, FormConfig> = {
   },
 };
 
+const ENQUIRY_TYPE: Record<EnquiryKind, EnquiryType> = { admissions: "admission", visit: "school_visit", course: "digital_skills" };
+// Sent as their own fields; every other answer goes into the enquiry's one-line "detail".
+const OWN_FIELDS = new Set(["name", "email", "phone", "message"]);
+
 /**
- * Stores an enquiry. Success messages must reflect actual storage, so this reports failure
- * until a real endpoint exists.
- * TODO: post to an apps/api enquiries endpoint that validates on the server, stores the record
- * securely as its own enquiry type, and notifies the school.
+ * Sends the enquiry to the school system (POST /public/enquiries), where it shows in Admin ›
+ * Admissions and the office is notified. Resolves true only when the API stored it, so the
+ * success message is never shown for an enquiry that was lost.
  */
 export async function submitEnquiry(kind: EnquiryKind, data: Record<string, string>): Promise<boolean> {
-  void kind;
-  void data;
-  return false;
+  const detail = forms[kind].fields
+    .filter((f) => !OWN_FIELDS.has(f.name) && data[f.name])
+    .map((f) => `${f.label}: ${f.type === "checkbox" ? "Yes" : data[f.name]}`)
+    .join(" · ");
+  await publicService.sendEnquiry({
+    type: ENQUIRY_TYPE[kind],
+    name: data.name,
+    email: data.email || null,
+    phone: data.phone || null,
+    detail: (detail || forms[kind].submitLabel).slice(0, 300),
+    message: data.message || null,
+  });
+  return true;
 }

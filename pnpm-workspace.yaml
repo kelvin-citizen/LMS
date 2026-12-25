@@ -1,7 +1,19 @@
 packages:
   - "apps/*"
-  - "packages/*"
   
 allowBuilds:
   '@parcel/watcher': false
   unrs-resolver: false
+  # drizzle-kit bundles with esbuild; its install script only re-checks the binary, not needed.
+  esbuild: false
+
+minimumReleaseAgeExclude:
+  - "@electric-sql/pglite-age@0.1.2"
+  - "@electric-sql/pglite-pg_hashids@0.1.2"
+  - "@electric-sql/pglite-pg_ivm@0.1.2"
+  - "@electric-sql/pglite-pg_textsearch@0.1.2"
+  - "@electric-sql/pglite-pg_uuidv7@0.1.2"
+  - "@electric-sql/pglite-pgtap@0.1.2"
+  - "@electric-sql/pglite-pgvector@0.1.2"
+  - "@electric-sql/pglite-socket@0.3.2"
+  - "@electric-sql/pglite@0.6.2"

@@ -6,14 +6,17 @@ import { PlaceholderBlock } from "@/components/ui/Placeholder";
 import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
 import type { IconName } from "@/types/home";
-import { ADMISSION_FORM_HREF, contact, SCHOOL_FULL_NAME, telHref, termCalendar } from "@/utils/home-content";
+import type { ContactInfo } from "@/types/home";
+import { ADMISSION_FORM_HREF, SCHOOL_FULL_NAME, telHref, termCalendar } from "@/utils/home-content";
+import { getContact } from "@/utils/site-content";
 
 export const metadata: Metadata = {
   title: "Parents and Resources",
   description: `Term dates, notices, uniform guidance and school documents for ${SCHOOL_FULL_NAME} families.`,
 };
 
-const resources: { id: string; icon: IconName; title: string; placeholder?: string; body?: ReactNode }[] = [
+// The office phone and email come from Admin › Settings (see utils/site-content.ts).
+const resourcesFor = (contact: ContactInfo): { id: string; icon: IconName; title: string; placeholder?: string; body?: ReactNode }[] => [
   {
     id: "notices",
     icon: "message",
@@ -83,7 +86,8 @@ const resources: { id: string; icon: IconName; title: string; placeholder?: stri
   },
 ];
 
-export default function ParentsPage() {
+export default async function ParentsPage() {
+  const resources = resourcesFor(await getContact());
   return (
     <>
       <PageHero

@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   redirects() {
     return [{ source: "/programmes", destination: "/learning", permanent: true }];
   },
-  // Resolve from the monorepo root so workspace packages (e.g. @lms/types) are visible
+  // Resolve from the monorepo root, where pnpm keeps the shared node_modules
   turbopack: {
     root: path.join(import.meta.dirname, "../.."),
   },
