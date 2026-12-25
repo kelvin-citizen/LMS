@@ -12,20 +12,19 @@
  */
 import { cookies } from "next/headers";
 import { ApiClient } from "./api/api-client";
+import { SERVER_API_URL } from "./api/server-api-url";
 import { createServices } from "./index";
 
 /** Same name the API uses for its session cookie. */
 export const SESSION_COOKIE = "lms_session";
 
-/**
- * The API's address as the Next.js server sees it. API_URL can point at an internal address in
- * production; otherwise it is the same as the browser's.
- */
-const SERVER_API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
-
 /** An ApiClient that sends the signed-in person's session token as a Bearer header. */
 export async function getServerApi(): Promise<ApiClient> {
+  // Read the cookies first: it marks the page as per-request, so it is never prerendered at build.
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!SERVER_API_URL) {
+    throw new Error("API_URL is not set: the Next.js server needs the API's full URL, e.g. https://api.example.com/api/v1.");
+  }
   return new ApiClient({ baseUrl: SERVER_API_URL, token });
 }
 
